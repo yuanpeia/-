@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 
 from pptx import Presentation
@@ -7,7 +8,8 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
 
 
-OUTFILE = Path("/home/runner/work/-/-/内部人才市场的完善与发展.pptx")
+ROOT = Path(__file__).resolve().parent
+DEFAULT_OUTFILE = ROOT / "内部人才市场的完善与发展.pptx"
 
 SLIDE_W = Inches(13.333)
 SLIDE_H = Inches(7.5)
@@ -124,7 +126,7 @@ def add_label(slide, x, y, w, text, fill=LIGHT, color=BLUE):
     add_text(slide, x, y + 0.01, w, 0.28, text, 10.5, color, True, PP_ALIGN.CENTER)
 
 
-def slide_cover(prs):
+def slide_cover(prs, report_date, company_name):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     set_bg(slide, dark=True)
     add_text(slide, 0.7, 0.75, 6.6, 1.05, "内部人才市场的完善与发展", 27, WHITE, True)
@@ -133,8 +135,8 @@ def slide_cover(prs):
     for x, txt in [(0.75, "统一标准"), (2.2, "顺畅流动"), (3.65, "真实机会")]:
         add_box(slide, x, 3.95, 1.2, 0.42, RGBColor(255, 255, 255), None, transparency=0.15)
         add_text(slide, x, 3.99, 1.2, 0.28, txt, 11, NAVY, True, PP_ALIGN.CENTER)
-    add_text(slide, 0.72, 5.95, 2.8, 0.28, "日期：2026年4月16日", 10.5, RGBColor(217, 233, 255))
-    add_text(slide, 0.72, 6.22, 2.8, 0.28, "公司名称：待填写", 10.5, RGBColor(217, 233, 255))
+    add_text(slide, 0.72, 5.95, 2.8, 0.28, f"日期：{report_date}", 10.5, RGBColor(217, 233, 255))
+    add_text(slide, 0.72, 6.22, 3.2, 0.28, f"公司名称：{company_name}", 10.5, RGBColor(217, 233, 255))
 
     add_box(slide, 7.35, 1.0, 4.9, 5.2, RGBColor(255, 255, 255), None, transparency=0.08)
     add_text(slide, 7.65, 1.2, 4.25, 0.35, "底层逻辑：组织活力来自“可见、可比、可流动”", 15, WHITE, True)
@@ -424,11 +426,11 @@ def slide_close(prs):
     add_text(slide, 7.55, 4.65, 3.7, 0.42, "内部人才市场不是“多一个项目”，而是“多一套配置引擎”。", 13.5, RGBColor(220, 235, 255), False, PP_ALIGN.CENTER)
 
 
-def build():
+def build(output_path: Path, report_date: str, company_name: str):
     prs = Presentation()
     prs.slide_width = SLIDE_W
     prs.slide_height = SLIDE_H
-    slide_cover(prs)
+    slide_cover(prs, report_date, company_name)
     slide_why_now(prs)
     slide_positioning(prs)
     slide_challenges(prs)
@@ -438,9 +440,31 @@ def build():
     slide_role_shift(prs)
     slide_roadmap(prs)
     slide_close(prs)
-    prs.save(str(OUTFILE))
-    print(f"saved {OUTFILE}")
+    prs.save(str(output_path))
+    print(f"saved {output_path}")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Generate the internal talent market PPTX.")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTFILE,
+        help="Output .pptx path. Defaults to the repository root presentation file.",
+    )
+    parser.add_argument(
+        "--date",
+        default="2026年4月16日",
+        help="Report date shown on the cover slide.",
+    )
+    parser.add_argument(
+        "--company",
+        default="待填写",
+        help="Company name shown on the cover slide.",
+    )
+    return parser.parse_args()
 
 
 if __name__ == "__main__":
-    build()
+    args = parse_args()
+    build(args.output, args.date, args.company)
